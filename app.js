@@ -29,14 +29,50 @@
   const defaults = {
     zoom: COARSE ? 26 : 20, notation: 'do', master: 0.8, reverb: 0.35,
     loop: true, follow: true, snap: 2, dur: 4, voice: 'S', chord: 'maj', timbre: 'coral', ensemble: 'solo',
-    light: /Android/i.test(navigator.userAgent || ''),   // modo leve: ligado por padrão no Android
+    light: !!window.LITE,   // modo leve: automático em aparelho fraco, botão ⚡ ou ?lite=1 (ver index.html)
   };
   const settings = Object.assign({}, defaults, CC.LS.get(CC.KEY_SETTINGS, {}));
+  settings.light = !!window.LITE;   // window.LITE já juntou ?lite, escolha guardada e aparelho fraco
   settings.zoom = ZOOMS.indexOf(settings.zoom) >= 0 ? settings.zoom : defaults.zoom;
   if (!VOICES[settings.voice]) settings.voice = 'S';
   if (!CHORDS[settings.chord]) settings.chord = 'maj';
   if (settings.ensemble !== 'many') settings.ensemble = 'solo';
-  const saveSettings = () => CC.LS.set(CC.KEY_SETTINGS, settings);
+  const liteForcedByUrl = /[?&]lite=[01](?:&|$)/.test(location.search);
+  const saveSettings = () => {
+    // ?lite=1/0 vale só nesta visita: não grava essa escolha nas configurações
+    if (!liteForcedByUrl) { CC.LS.set(CC.KEY_SETTINGS, settings); return; }
+    const prev = CC.LS.get(CC.KEY_SETTINGS, {});
+    CC.LS.set(CC.KEY_SETTINGS, Object.assign({}, settings, { light: prev.light }));
+  };
+
+  /* Modo leve: um só ajuste para tela (html.lite), som e cantores.
+     O botão ⚡ guarda a escolha ('coral-lite') e reinicia, como no Piano/Órgão;
+     a caixinha do player aplica na hora, sem reiniciar. */
+  function syncLiteButtons() {
+    $$('.lite-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(!!settings.light));
+      b.title = settings.light ? 'Modo leve ligado — tocar para desligar' : 'Modo leve desligado — tocar para ligar';
+    });
+    const chk = $('#plLight'); if (chk) chk.checked = !!settings.light;
+  }
+  function setLight(v) {
+    settings.light = !!v;
+    window.LITE = settings.light;
+    document.documentElement.classList.toggle('lite', settings.light);
+    try { localStorage.setItem('coral-lite', settings.light ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+    saveSettings();
+    if (live) live.engine.setLight(settings.light);
+    if (CC.singers) CC.singers.setLight(settings.light);
+    syncLiteButtons();
+  }
+  function bindLiteButtons() {
+    syncLiteButtons();
+    $$('.lite-btn').forEach((b) => b.addEventListener('click', () => {
+      try { localStorage.setItem('coral-lite', settings.light ? '0' : '1'); } catch (e) { /* sem armazenamento */ }
+      const u = new URL(location.href); u.searchParams.delete('lite');
+      location.href = u.toString();   // reinicia já sem o ?lite, para a escolha guardada valer
+    }));
+  }
 
   let P = CC.defaultProject();
   let nextId = 1;
@@ -733,10 +769,11 @@
   }
 
   const playingCache = new Map();
-  let rafId = null;
+  let rafId = null, frameSkip = false;
   function startFrameLoop() {
     if (rafId) return;
     const frame = () => {
+      if (settings.light && transport.state === 'playing' && (frameSkip = !frameSkip)) { rafId = requestAnimationFrame(frame); return; }   // modo leve: ~30 quadros por segundo
       const pos = transport.position();
       updatePlayhead(pos);
       if (settings.follow && transport.state === 'playing') {
@@ -1120,6 +1157,7 @@
     buildRoll();
     buildVoicePanel();
     bindUI();
+    bindLiteButtons();
     bindInstall();
 
     const params = new URLSearchParams(location.search);
@@ -1151,7 +1189,7 @@
 
   CC.app = {
     loadProject, serialize, getProject: () => P, getLive, transport, togglePlay, stopPlay, setBpm, syncLevels, toast,
-    settings, saveSettings, scoreForPdf, preview, peekLive: () => live, neededInsts, ensureSamples,
+    settings, saveSettings, setLight, scoreForPdf, preview, peekLive: () => live, neededInsts, ensureSamples,
     totalSteps, getScore: () => loadedScore,
     setLength(n) { lenOverride = n || 0; },
     /** Muda o andamento sem marcar o projeto como alterado (usado pelo player). */

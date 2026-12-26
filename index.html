@@ -25,6 +25,28 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192x192.png">
 
   <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <script>
+  /* Modo leve (padrão Violino/Piano/Órgão): automático em aparelho fraco
+     (memória <= 2 GB ou <= 4 núcleos), botão ⚡ (escolha guardada em
+     'coral-lite') ou ?lite=1 / ?lite=0 (vale só nesta visita).
+     Sem escolha nova, respeita o "Modo leve" já salvo nas configurações
+     antigas do app (dhcoral:settings), para ninguém perder o ajuste. */
+  window.LITE = (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('lite');
+      if (q === '1') return true;
+      if (q === '0') return false;
+      var saved = localStorage.getItem('coral-lite');
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+      var old = JSON.parse(localStorage.getItem('dhcoral:settings') || 'null');
+      if (old && typeof old.light === 'boolean') return old.light;
+      return !!((navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+                (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+    } catch (e) { return false; }
+  })();
+  if (window.LITE) document.documentElement.classList.add('lite');
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -90,6 +112,7 @@
       <button id="btnSave" class="btn primary" title="Salvar (Ctrl+S)"><svg class="i"><use href="#i-save"/></svg><span class="lbl">Salvar</span></button>
       <button id="btnExport" class="btn ghost" title="Exportar PDF, WAV, MIDI, TXT, PNG ou JSON"><svg class="i"><use href="#i-download"/></svg><span class="lbl">Exportar</span></button>
       <button id="btnInstall" class="btn ok hidden" title="Instalar o app"><svg class="i"><use href="#i-download"/></svg><span class="lbl">Instalar</span></button>
+      <button type="button" class="icon-btn lite-btn" aria-pressed="false" aria-label="Modo leve (celular fraco)" title="Modo leve (celular fraco)">⚡</button>
       <button id="btnHelp" class="icon-btn" aria-label="Ajuda e atalhos" title="Ajuda e atalhos"><svg class="i"><use href="#i-help"/></svg></button>
     </div>
   </header>
@@ -291,6 +314,7 @@
     <div class="home-actions">
       <button id="btnHomeInstall" class="btn primary big" type="button"><svg class="i"><use href="#i-download"/></svg><span id="lblInstall">Instalar o app</span></button>
       <button id="btnPix" class="btn pix big" type="button"><svg class="i"><use href="#i-heart"/></svg><span>Contribuir via Pix</span></button>
+      <button type="button" class="btn ghost big lite-btn" aria-pressed="false" title="Modo leve (celular fraco)"><span>⚡ Modo leve</span></button>
     </div>
 
     <footer class="home-foot">
@@ -303,6 +327,7 @@
   <header class="vhead">
     <button class="icon-btn" data-go="home" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
     <div class="vtitle"><b>Hinos</b><small id="libCount">480 hinos</small></div>
+    <button type="button" class="icon-btn lite-btn" aria-pressed="false" aria-label="Modo leve (celular fraco)" title="Modo leve (celular fraco)">⚡</button>
   </header>
   <div class="lib-search"><input id="hinoQ" type="search" placeholder="Buscar por número ou título" autocomplete="off" spellcheck="false" aria-label="Buscar hino"></div>
   <div id="hinoList" class="hino-list" role="list"><div class="hino-empty">Carregando hinos…</div></div>
@@ -312,6 +337,7 @@
   <header class="vhead">
     <button class="icon-btn" data-go="back" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
     <div class="vtitle"><b id="plTitle">Hino</b><small id="plSub"></small></div>
+    <button type="button" class="icon-btn lite-btn" aria-pressed="false" aria-label="Modo leve (celular fraco)" title="Modo leve (celular fraco)">⚡</button>
     <button id="plTheme" class="icon-btn" aria-pressed="false" aria-label="Modo noturno da partitura"><svg class="i"><use href="#i-moon"/></svg></button>
     <button id="plZoomOut" class="icon-btn" aria-label="Reduzir partitura"><svg class="i"><use href="#i-zoomout"/></svg></button>
     <button id="plZoomIn" class="icon-btn" aria-label="Ampliar partitura"><svg class="i"><use href="#i-zoomin"/></svg></button>

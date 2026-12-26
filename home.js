@@ -362,9 +362,7 @@
   $('#plLight').checked = !!APP.settings.light;
   CC.singers.setLight(APP.settings.light);
   $('#plLight').addEventListener('change', (e) => {
-    APP.settings.light = e.target.checked; APP.saveSettings();
-    const l = APP.peekLive(); if (l) l.engine.setLight(APP.settings.light);
-    CC.singers.setLight(APP.settings.light);
+    APP.setLight(e.target.checked);   // guarda a escolha e sincroniza ⚡, tela, som e cantores
     if (PL.night && PL.svg) { const sc = $('#plScore'), top = sc.scrollTop, left = sc.scrollLeft; buildScoreView(); sc.scrollTop = top; sc.scrollLeft = left; }
     toast(APP.settings.light ? 'Modo leve ligado' : 'Modo leve desligado (qualidade máxima)');
   });

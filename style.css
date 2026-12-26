@@ -20,6 +20,15 @@
   color-scheme: dark;
 }
 
+/* Modo leve (html.lite): sem animações, transições, sombras nem desfoque de fundo */
+html.lite *, html.lite *::before, html.lite *::after {
+  animation: none !important; transition: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  box-shadow: none !important; text-shadow: none !important;
+}
+.lite-btn { font-size: 16px; opacity: .45; }
+.lite-btn[aria-pressed="true"] { opacity: 1; border-color: #f0b429; color: #f0b429; }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {

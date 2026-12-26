@@ -280,7 +280,7 @@
     const rows = hi - lo + 1;
     const w1 = keyW + steps * stepW + pad * 2;
     const h1 = headH + rulerH + rows * rowH + pad * 2 + 22;
-    const scale = Math.min(2, 12000 / w1);
+    const scale = Math.min(global.LITE ? 1.5 : 2, 12000 / w1);   // modo leve: resolução limitada (DPR <= 1,5)
     const cv = document.createElement('canvas');
     cv.width = Math.round(w1 * scale);
     cv.height = Math.round(h1 * scale);

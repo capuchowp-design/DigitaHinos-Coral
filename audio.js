@@ -294,7 +294,8 @@
       this.active = new Set();
       this.timbre = opts.timbre || 'coral'; // 'coral' (amostras) | 'synth' (formantes)
       this.ensemble = opts.ensemble === 'many' ? 'many' : 'solo'; // 'solo' (um cantor por voz) | 'many' (vários cantores por voz)
-      this.light = !!opts.light;   // modo leve: reverb mais curto e menos camadas em "vários cantores" (menos processamento)
+      this.light = !!opts.light;   // modo leve: reverb desligado e menos camadas em "vários cantores" (menos processamento)
+      this.reverbAmount = opts.reverb == null ? 0.35 : opts.reverb;
 
       this.master = ctx.createGain();
       this.master.gain.value = opts.master == null ? 0.8 : opts.master;
@@ -318,17 +319,17 @@
       this.dry = ctx.createGain();
       this.wet = ctx.createGain();
       this.reverbNode = ctx.createConvolver();
-      this.reverbNode.buffer = makeImpulse(ctx, this.light ? 1.5 : 2.8, 2.4, this.rand);
+      this.reverbNode.buffer = makeImpulse(ctx, 2.8, 2.4, this.rand);
 
       this.bus.connect(this.dry);
       this.dry.connect(this.comp);
-      this.bus.connect(this.reverbNode);
+      if (!this.light) this.bus.connect(this.reverbNode);   // no modo leve o convolver nem entra no caminho do som
       this.reverbNode.connect(this.wet);
       this.wet.connect(this.comp);
       this.comp.connect(this.limiter);
       this.limiter.connect(this.master);
       this.master.connect(ctx.destination);
-      this.setReverb(opts.reverb == null ? 0.35 : opts.reverb);
+      this.setReverb(this.reverbAmount);
 
       this.voiceBus = {};
       VOICE_ORDER.forEach((k) => {
@@ -358,13 +359,19 @@
     setLight(v) {
       v = !!v; if (v === this.light) return;
       this.light = v;
-      try { this.reverbNode.buffer = makeImpulse(this.ctx, v ? 1.5 : 2.8, 2.4, this.rand); } catch (e) { /* ignore */ }
+      try {
+        if (v) this.bus.disconnect(this.reverbNode);
+        else this.bus.connect(this.reverbNode);
+      } catch (e) { /* ignore */ }
+      this.setReverb(this.reverbAmount);
     }
 
     setReverb(v) {
+      this.reverbAmount = v;
       const t = this.ctx.currentTime;
-      this.wet.gain.setTargetAtTime(v * 1.1, t, 0.03);
-      this.dry.gain.setTargetAtTime(1 - v * 0.3, t, 0.03);
+      const wet = this.light ? 0 : v;   // modo leve: reverb desligado (a escolha volta ao sair do leve)
+      this.wet.gain.setTargetAtTime(wet * 1.1, t, 0.03);
+      this.dry.gain.setTargetAtTime(1 - wet * 0.3, t, 0.03);
     }
 
     setVoiceLevel(key, level) {
