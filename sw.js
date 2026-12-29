@@ -2,7 +2,7 @@
 // O app inteiro é local (sem CDN): depois da primeira visita funciona 100% offline,
 // inclusive os 480 hinos (baixados em segundo plano) e as vozes de coro.
 // Mude a versão abaixo a CADA publicação nova para forçar a atualização do cache.
-const CACHE_NAME = 'dhcoral-v6';
+const CACHE_NAME = 'dhcoral-v7';
 // Caches separados e PRESERVADOS nas atualizações: as vozes de coro
 // (coral-voices.bin, ~3 MB) e os hinos já baixados não são apagados nem
 // baixados de novo quando o app atualiza — importante em celular fraco.
